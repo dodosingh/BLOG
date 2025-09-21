@@ -1,0 +1,1110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.full_name or user.username }} - Profile{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- Enhanced Profile Header -->
+    <div class="profile-header">
+        <div class="profile-bg-overlay"></div>
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4 text-center">
+                    <div class="profile-picture-section">
+                        <div class="profile-picture-container">
+                            {% set profile_pic_path = user.profile_picture.replace('\\', '/').replace('static/', '') %}
+                            <img src="{{ url_for('static', filename=profile_pic_path) }}" alt="{{ user.username }}" class="profile-picture">
+                            <div class="profile-picture-overlay">
+                                <div class="online-indicator"></div>
+                            </div>
+                        </div>
+                        {% if current_user and current_user.id == user.id %}
+                        <div class="profile-edit-btn-container mt-3">
+                            <a href="{{ url_for('edit_profile') }}" class="btn btn-light btn-sm profile-edit-btn">
+                                <i class="fas fa-camera me-1"></i>Edit Photo
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="profile-info">
+                        <div class="profile-header-top">
+                            <div class="profile-identity">
+                                <h1 class="profile-username">{{ user.username }}</h1>
+                                {% if user.full_name %}
+                                <h2 class="profile-full-name">{{ user.full_name }}</h2>
+                                {% endif %}
+                                <div class="profile-badge">
+                                    <i class="fas fa-certificate me-1"></i>Blog Author
+                                </div>
+                            </div>
+                            <div class="profile-actions">
+                                {% if current_user and current_user.id == user.id %}
+                                    <a href="{{ url_for('edit_profile') }}" class="btn btn-primary btn-lg profile-action-btn">
+                                        <i class="fas fa-edit me-2"></i>Edit Profile
+                                    </a>
+                                    <a href="{{ url_for('create_post') }}" class="btn btn-success btn-lg profile-action-btn">
+                                        <i class="fas fa-plus me-2"></i>New Post
+                                    </a>
+                                {% elif current_user %}
+                                    {% if is_following %}
+                                        <a href="{{ url_for('unfollow_user', user_id=user.id) }}" class="btn btn-outline-light btn-lg profile-action-btn">
+                                            <i class="fas fa-user-check me-2"></i>Following
+                                        </a>
+                                    {% else %}
+                                        <a href="{{ url_for('follow_user', user_id=user.id) }}" class="btn btn-primary btn-lg profile-action-btn">
+                                            <i class="fas fa-user-plus me-2"></i>Follow
+                                        </a>
+                                    {% endif %}
+                                {% else %}
+                                    <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg profile-action-btn">
+                                        <i class="fas fa-user-plus me-2"></i>Follow
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if user.bio %}
+                        <div class="profile-bio-section">
+                            <p class="profile-bio">{{ user.bio }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="profile-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-blog"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ user.get_post_count() }}</span>
+                                    <span class="stat-label">Posts</span>
+                                </div>
+                            </div>
+                            <div class="stat-card dropdown">
+                                <div class="stat-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <div class="stat-content dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+                                    <span class="stat-number">{{ user.get_follower_count() }}</span>
+                                    <span class="stat-label">Followers</span>
+                                </div>
+                                <ul class="dropdown-menu followers-dropdown">
+                                    <li class="dropdown-header">Followers</li>
+                                    {% for follower in user.followers %}
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('user_profile', username=follower.follower.username) }}">
+                                            {% set follower_pic_path = follower.follower.profile_picture.replace('\\', '/').replace('static/', '') %}
+                                            <img src="{{ url_for('static', filename=follower_pic_path) }}" alt="{{ follower.follower.username }}" class="user-avatar-small me-2">
+                                            {{ follower.follower.username }}
+                                        </a>
+                                    </li>
+                                    {% else %}
+                                    <li class="dropdown-item text-muted">No followers yet</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="stat-card dropdown">
+                                <div class="stat-icon">
+                                    <i class="fas fa-user-friends"></i>
+                                </div>
+                                <div class="stat-content dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+                                    <span class="stat-number">{{ user.get_following_count() }}</span>
+                                    <span class="stat-label">Following</span>
+                                </div>
+                                <ul class="dropdown-menu following-dropdown">
+                                    <li class="dropdown-header">Following</li>
+                                    {% for following in user.following %}
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('user_profile', username=following.followed.username) }}">
+                                            {% set following_pic_path = following.followed.profile_picture.replace('\\', '/').replace('static/', '') %}
+                                            <img src="{{ url_for('static', filename=following_pic_path) }}" alt="{{ following.followed.username }}" class="user-avatar-small me-2">
+                                            {{ following.followed.username }}
+                                        </a>
+                                    </li>
+                                    {% else %}
+                                    <li class="dropdown-item text-muted">Not following anyone yet</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="profile-meta">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                Joined {{ user.created_at.strftime('%B %Y') }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Enhanced Posts Section -->
+    <div class="profile-posts-section">
+        <div class="container">
+            <div class="posts-header">
+                <div class="posts-header-content">
+                    <div class="posts-title-section">
+                        <h3 class="posts-title">
+                            <i class="fas fa-blog me-2"></i>Recent Posts
+                        </h3>
+                        <p class="posts-subtitle">Stories and insights shared by {{ user.username }}</p>
+                    </div>
+                    <div class="posts-count-badge">
+                        <span class="posts-count-number">{{ posts|length }}</span>
+                        <span class="posts-count-label">{{ 'Post' if posts|length == 1 else 'Posts' }}</span>
+                    </div>
+                </div>
+                {% if current_user and current_user.id == user.id and posts %}
+                <div class="posts-actions">
+                    <a href="{{ url_for('my_blogs') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-list me-2"></i>View All Posts
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if posts %}
+            <div class="row">
+                {% for post in posts %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a href="{{ url_for('post_detail', id=post.id) }}" class="text-decoration-none">
+                        <div class="blog-card profile-post-card">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ post.title }}</h5>
+                                <p class="card-text">{{ (post.content | striptags)[:150] }}{% if (post.content | striptags)|length > 150 %}...{% endif %}</p>
+                                
+                                <!-- Categories -->
+                                {% if post.categories %}
+                                <div class="mb-3">
+                                    {% for category in post.categories %}
+                                    <span class="category-badge">
+                                        {{ category.name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="author-info">
+                                        <div class="d-flex align-items-center">
+                                            {% set author_pic_path = post.author.profile_picture.replace('\\', '/').replace('static/', '') %}
+                                            <img src="{{ url_for('static', filename=author_pic_path) }}" alt="{{ post.author.username }}" class="author-avatar me-2">
+                                            <div>
+                                                <small class="text-muted">
+                                                    By <strong>{{ post.author.username }}</strong><br>
+                                                    {{ post.created_at.strftime('%B %d, %Y') }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-column align-items-end">
+                                        <div class="mb-1">
+                                            <span class="stats-badge likes">{{ post.get_like_count() }} ❤️</span>
+                                            <span class="stats-badge dislikes">{{ post.get_dislike_count() }} 👎</span>
+                                        </div>
+                                        <span class="stats-badge comments">{{ post.comments|length }} 💬</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="no-posts-container">
+                <div class="no-posts-content">
+                    <div class="no-posts-icon">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <h4 class="no-posts-title">
+                        {% if current_user and current_user.id == user.id %}
+                            Ready to Share Your Story?
+                        {% else %}
+                            No Posts Yet
+                        {% endif %}
+                    </h4>
+                    <p class="no-posts-description">
+                        {% if current_user and current_user.id == user.id %}
+                            Start your blogging journey and share your thoughts, experiences, and insights with the world!
+                        {% else %}
+                            {{ user.username }} hasn't shared any posts yet. Check back later for amazing content!
+                        {% endif %}
+                    </p>
+                    {% if current_user and current_user.id == user.id %}
+                    <div class="no-posts-actions">
+                        <a href="{{ url_for('create_post') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-plus me-2"></i>Create Your First Post
+                        </a>
+                        <a href="{{ url_for('posts') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-lightbulb me-2"></i>Get Inspired
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+/* Enhanced Profile Container */
+.profile-container {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    position: relative;
+}
+
+.profile-header {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
+    padding: 4rem 0 3rem 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-bg-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,255,255,0.05)"/><circle cx="10" cy="60" r="0.5" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    opacity: 0.3;
+}
+
+/* Enhanced Profile Picture */
+.profile-picture-section {
+    position: relative;
+    z-index: 10;
+}
+
+.profile-picture-container {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 1rem;
+}
+
+.profile-picture {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 6px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    z-index: 2;
+}
+
+.profile-picture:hover {
+    transform: scale(1.08) rotate(2deg);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+    border-color: rgba(255, 255, 255, 1);
+}
+
+.profile-picture-overlay {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    right: -6px;
+    bottom: -6px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
+    background-size: 300% 300%;
+    animation: gradientShift 3s ease infinite;
+    z-index: 1;
+}
+
+.profile-picture-overlay::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.online-indicator {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 20px;
+    height: 20px;
+    background: #4ade80;
+    border: 4px solid white;
+    border-radius: 50%;
+    z-index: 3;
+    animation: pulse 2s infinite;
+}
+
+@keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+}
+
+.profile-edit-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.profile-edit-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-2px);
+    color: white;
+}
+
+/* Enhanced Profile Info */
+.profile-info {
+    padding-left: 2rem;
+    position: relative;
+    z-index: 10;
+}
+
+.profile-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.profile-identity {
+    flex: 1;
+}
+
+.profile-username {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0;
+    color: white;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    letter-spacing: -0.5px;
+}
+
+.profile-full-name {
+    font-size: 1.4rem;
+    font-weight: 400;
+    margin: 0.5rem 0 1rem 0;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.profile-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    margin-bottom: 1rem;
+}
+
+.profile-bio-section {
+    margin: 1.5rem 0;
+}
+
+.profile-bio {
+    font-size: 1.1rem;
+    line-height: 1.7;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.95);
+    max-width: 600px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Enhanced Statistics */
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.stat-card {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.stat-card:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.stat-icon {
+    font-size: 1.5rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 0.5rem;
+}
+
+.stat-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+.stat-content.dropdown-toggle::after {
+    display: none;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 800;
+    color: white;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    margin-bottom: 0.25rem;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover .stat-number {
+    transform: scale(1.1);
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+}
+
+/* Enhanced Action Buttons */
+.profile-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.profile-action-btn {
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 140px;
+}
+
+.profile-action-btn.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.profile-action-btn.btn-primary:hover {
+    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+    color: white;
+}
+
+.profile-action-btn.btn-success {
+    background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+    border: none;
+    color: white;
+    box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4);
+}
+
+.profile-action-btn.btn-success:hover {
+    background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(72, 187, 120, 0.6);
+    color: white;
+}
+
+.profile-action-btn.btn-outline-light {
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    backdrop-filter: blur(10px);
+}
+
+.profile-action-btn.btn-outline-light:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-2px);
+    color: white;
+}
+
+.profile-meta {
+    margin-top: 1.5rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* Enhanced Posts Section */
+.profile-posts-section {
+    background: #f8fafc;
+    padding: 4rem 0;
+    position: relative;
+}
+
+.profile-posts-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.3), transparent);
+}
+
+.posts-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.posts-header-content {
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+}
+
+.posts-title-section {
+    flex: 1;
+}
+
+.posts-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1a202c;
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.posts-subtitle {
+    color: #718096;
+    margin: 0.5rem 0 0 0;
+    font-size: 1.1rem;
+}
+
+.posts-count-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.posts-count-number {
+    display: block;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.posts-count-label {
+    display: block;
+    font-size: 0.9rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.posts-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+/* Enhanced No Posts Section */
+.no-posts-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 400px;
+    padding: 3rem;
+}
+
+.no-posts-content {
+    text-align: center;
+    max-width: 500px;
+}
+
+.no-posts-icon {
+    font-size: 4rem;
+    color: #cbd5e0;
+    margin-bottom: 2rem;
+    opacity: 0.7;
+}
+
+.no-posts-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin-bottom: 1rem;
+}
+
+.no-posts-description {
+    color: #718096;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+.no-posts-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.profile-posts-section {
+    padding: 3rem 0;
+}
+
+.posts-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--border-light);
+}
+
+.posts-header h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.posts-count {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2rem;
+}
+
+.post-card {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    border: 2px solid transparent;
+}
+
+.post-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-color);
+}
+
+.post-preview {
+    padding: 1.5rem;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+}
+
+.post-text-preview {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+
+.post-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.post-card:hover .post-overlay {
+    opacity: 1;
+}
+
+.post-stats {
+    display: flex;
+    gap: 2rem;
+    color: white;
+}
+
+.post-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.post-categories {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+}
+
+.post-category-badge {
+    background: var(--primary-color);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-md);
+    font-size: 0.8rem;
+    margin-right: 0.5rem;
+    margin-bottom: 0.25rem;
+    display: inline-block;
+}
+
+.no-posts {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    border: 2px dashed var(--border-color);
+}
+
+.no-posts-icon {
+    font-size: 4rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.no-posts h4 {
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+}
+
+/* Enhanced Responsive Design */
+@media (max-width: 768px) {
+    .profile-header {
+        padding: 3rem 0 2rem 0;
+    }
+    
+    .profile-info {
+        padding-left: 0;
+        text-align: center;
+        margin-top: 2rem;
+    }
+    
+    .profile-header-top {
+        flex-direction: column;
+        gap: 2rem;
+        text-align: center;
+    }
+    
+    .profile-actions {
+        justify-content: center;
+    }
+    
+    .profile-username {
+        font-size: 2rem;
+    }
+    
+    .profile-picture {
+        width: 150px;
+        height: 150px;
+    }
+    
+    .profile-stats {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .posts-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.5rem;
+    }
+    
+    .posts-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .posts-actions {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 576px) {
+    .profile-picture {
+        width: 120px;
+        height: 120px;
+    }
+    
+    .profile-username {
+        font-size: 1.8rem;
+    }
+    
+    .profile-action-btn {
+        min-width: 120px;
+        padding: 0.6rem 1.5rem;
+    }
+    
+    .stat-card {
+        padding: 1rem;
+    }
+    
+    .stat-number {
+        font-size: 1.5rem;
+    }
+    
+    .posts-title {
+        font-size: 1.5rem;
+    }
+    
+    .posts-count-badge {
+        padding: 0.8rem 1.2rem;
+    }
+    
+    .posts-count-number {
+        font-size: 1.5rem;
+    }
+}
+
+/* Enhanced dropdown styling */
+.stat-item.dropdown {
+    position: relative;
+}
+
+.stat-number[data-bs-toggle="dropdown"]:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+}
+
+/* Enhanced Dropdown Positioning */
+.stat-card.dropdown {
+    position: relative;
+}
+
+.followers-dropdown, .following-dropdown {
+    min-width: 280px;
+    max-height: 400px;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    border: none;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    margin-top: 0.5rem;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: none;
+    opacity: 0;
+    transition: all 0.3s ease;
+}
+
+.followers-dropdown.show, .following-dropdown.show {
+    display: block;
+    opacity: 1;
+}
+
+.dropdown-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 16px 16px 0 0;
+    text-align: center;
+}
+
+.dropdown-item {
+    padding: 1rem 1.5rem;
+    color: #2d3748;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #f7fafc;
+}
+
+.dropdown-item:last-child {
+    border-bottom: none;
+    border-radius: 0 0 16px 16px;
+}
+
+.dropdown-item:hover {
+    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+    color: #667eea;
+    transform: translateX(5px);
+}
+
+.user-avatar-small {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #e2e8f0;
+    transition: all 0.3s ease;
+}
+
+.dropdown-item:hover .user-avatar-small {
+    border-color: #667eea;
+    transform: scale(1.1);
+}
+
+/* Enhanced profile post cards */
+.profile-post-card {
+    height: 100%;
+    transition: all 0.3s ease;
+}
+
+.profile-post-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.profile-post-card .author-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border-light);
+    transition: all 0.3s ease;
+}
+
+.profile-post-card .author-info:hover .author-avatar {
+    border-color: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.profile-post-card .author-info {
+    transition: all 0.3s ease;
+}
+
+.profile-post-card:hover .author-info {
+    transform: translateX(5px);
+}
+
+/* Dropdown hover effects */
+.stat-content.dropdown-toggle {
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    padding: 0.5rem;
+}
+
+.stat-content.dropdown-toggle:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: scale(1.02);
+    cursor: pointer;
+}
+
+.stat-card.dropdown:hover {
+    transform: translateY(-2px);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Profile page loaded, initializing dropdowns...');
+    
+    // Simple dropdown toggle functionality
+    const statCards = document.querySelectorAll('.stat-card.dropdown');
+    console.log('Found stat cards:', statCards.length);
+    
+    statCards.forEach((card, index) => {
+        const toggle = card.querySelector('.dropdown-toggle');
+        const menu = card.querySelector('.dropdown-menu');
+        
+        console.log(`Card ${index}:`, {toggle, menu});
+        
+        if (toggle && menu) {
+            // Add click event to toggle dropdown
+            toggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Toggle clicked for card', index);
+                
+                // Close other dropdowns
+                statCards.forEach((otherCard, otherIndex) => {
+                    if (otherIndex !== index) {
+                        const otherMenu = otherCard.querySelector('.dropdown-menu');
+                        if (otherMenu) {
+                            otherMenu.classList.remove('show');
+                        }
+                    }
+                });
+                
+                // Toggle current dropdown
+                menu.classList.toggle('show');
+                console.log('Menu toggled:', menu.classList.contains('show'));
+            });
+            
+            // Add click event to menu items to prevent closing
+            menu.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+    });
+    
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.stat-card.dropdown')) {
+            statCards.forEach(card => {
+                const menu = card.querySelector('.dropdown-menu');
+                if (menu) {
+                    menu.classList.remove('show');
+                }
+            });
+        }
+    });
+    
+    console.log('Dropdown initialization complete');
+});
+</script>
+{% endblock %}

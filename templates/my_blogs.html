@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}My Blogs - Blog App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1>My Blogs</h1>
+                <p class="text-muted">Manage your published blog posts</p>
+            </div>
+            <a href="{{ url_for('create_post') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create New Post
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if posts %}
+<div class="row">
+    {% for post in posts %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="blog-card my-blog-card" onclick="openPost({{ post.id }})">
+            <div class="card-body">
+                <h5 class="card-title">{{ post.title }}</h5>
+                <p class="card-text">{{ (post.content | striptags)[:150] }}{% if (post.content | striptags)|length > 150 %}...{% endif %}</p>
+                
+                <!-- Categories -->
+                {% if post.categories %}
+                <div class="mb-3">
+                    {% for category in post.categories %}
+                    <span class="category-badge">
+                        {{ category.name }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="author-info">
+                        <div class="d-flex align-items-center">
+                            {% set author_pic_path = post.author.profile_picture.replace('\\', '/').replace('static/', '') %}
+                            <img src="{{ url_for('static', filename=author_pic_path) }}" alt="{{ post.author.username }}" class="author-avatar me-2">
+                            <div>
+                                <small class="text-muted">
+                                    Published on<br>
+                                    {{ post.created_at.strftime('%B %d, %Y') }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end">
+                        <div class="mb-1">
+                            <span class="stats-badge likes">{{ post.get_like_count() }} ❤️</span>
+                            <span class="stats-badge dislikes">{{ post.get_dislike_count() }} 👎</span>
+                        </div>
+                        <span class="stats-badge comments">{{ post.comments|length }} 💬</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer my-blog-footer" onclick="event.stopPropagation()">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('post_detail', id=post.id) }}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-book-open"></i> Read Post
+                    </a>
+                    <a href="{{ url_for('edit_post', id=post.id) }}" class="btn btn-success btn-sm">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    <a href="{{ url_for('delete_post', id=post.id) }}" class="btn btn-danger btn-sm" 
+                       onclick="return confirm('Are you sure you want to delete this post?')">
+                        <i class="fas fa-trash"></i> Delete
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="fas fa-pen-fancy fa-4x text-muted"></i>
+    </div>
+    <h3 class="text-muted">No blogs yet</h3>
+    <p class="text-muted">You haven't written any blog posts yet. Start sharing your thoughts with the world!</p>
+    <a href="{{ url_for('create_post') }}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus me-2"></i>Create Your First Post
+    </a>
+</div>
+{% endif %}
+
+<script>
+function openPost(postId) {
+    window.location.href = '/post/' + postId;
+}
+</script>
+
+<style>
+.my-blog-card {
+    cursor: pointer;
+    position: relative;
+}
+
+.my-blog-card .card-footer,
+.my-blog-footer {
+    position: relative;
+    z-index: 10;
+    background: var(--bg-secondary) !important;
+    border-top: 1px solid var(--border-light) !important;
+    padding: 1.5rem 2rem !important;
+    margin: 0 -2rem -2rem -2rem !important;
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    min-height: 60px;
+}
+
+.my-blog-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: var(--shadow-xl);
+}
+
+.my-blog-card .card-footer .btn {
+    position: relative;
+    z-index: 11;
+    margin-right: 0.5rem;
+}
+
+.my-blog-card .card-footer .btn:last-child {
+    margin-right: 0;
+}
+
+/* Ensure the footer is always visible */
+.my-blog-card .card-footer {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* Author avatar styling */
+.author-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border-light);
+    transition: all 0.3s ease;
+}
+
+.author-info:hover .author-avatar {
+    border-color: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.author-info {
+    transition: all 0.3s ease;
+}
+
+.my-blog-card:hover .author-info {
+    transform: translateX(5px);
+}
+</style>
+{% endblock %}

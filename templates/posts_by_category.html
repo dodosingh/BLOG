@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ category.name }} Posts - Blog App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('categories') }}">Categories</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+            </ol>
+        </nav>
+        
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1>{{ category.name }} Posts</h1>
+                <p class="text-muted">{{ category.description or 'Posts in this category' }}</p>
+            </div>
+            <span class="badge bg-primary fs-6">{{ posts|length }} posts</span>
+        </div>
+    </div>
+</div>
+
+{% if posts %}
+<div class="row">
+    {% for post in posts %}
+    <div class="col-12 mb-4">
+        <a href="{{ url_for('post_detail', id=post.id) }}" class="text-decoration-none">
+            <div class="card blog-card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ post.title }}</h5>
+                    <p class="card-text">{{ (post.content | striptags)[:200] }}{% if (post.content | striptags)|length > 200 %}...{% endif %}</p>
+                    
+                    <!-- All Categories for this post -->
+                    {% if post.categories %}
+                    <div class="mb-2">
+                        {% for cat in post.categories %}
+                        <span class="category-badge {% if cat.id == category.id %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ cat.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            By <strong>{{ post.author.username }}</strong> on {{ post.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                        </small>
+                        <div>
+                            <span class="stats-badge likes">{{ post.get_like_count() }} ❤️</span>
+                            <span class="stats-badge dislikes">{{ post.get_dislike_count() }} 👎</span>
+                            <span class="stats-badge comments">{{ post.comments|length }} 💬</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <h3 class="text-muted">No posts in this category yet</h3>
+    <p class="text-muted">Be the first to create a post in the {{ category.name }} category!</p>
+    {% if current_user %}
+    <a href="{{ url_for('create_post') }}" class="btn btn-primary">Create Post</a>
+    {% else %}
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Register to Create Posts</a>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('categories') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Categories
+    </a>
+</div>
+{% endblock %}
